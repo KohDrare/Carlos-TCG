@@ -198,6 +198,18 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 .bview.pre{opacity:0;transform:scale(.94)}
 .bview{transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
 
+
+.vw-seg{display:flex;padding:3px;border-radius:12px;background:#ffffff14;border:1px solid #c9a45c33;align-self:center}
+.vw-opt{height:30px;padding:0 12px;border:0;border-radius:9px;background:none;color:inherit;font:700 12.5px Inter;cursor:pointer;opacity:.7}
+.vw-opt.on{background:var(--gold);color:#16120b;opacity:1}
+.car-grid{display:none}
+.grid-mode .car{display:none}
+.grid-mode .car-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(10px,2vw,20px);width:min(94vw,calc((100dvh - 150px)*.716*2/2*1.0 + 20px));
+  width:min(94vw,calc((100dvh - 250px)/2*.716*2 + 20px),760px);margin:auto}
+.grid-card{position:relative;aspect-ratio:63/88;border:0;padding:0;border-radius:4.5%/3.3%;overflow:hidden;background:#000;cursor:pointer;box-shadow:0 10px 26px #000b;transition:transform .2s}
+.grid-card:hover{transform:translateY(-3px)}
+.grid-card:active{transform:scale(.97)}
+.grid-card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 /* ---------- Carrousel ---------- */
 #editBtn,.bv-pager,.bv-edit{display:none!important}
 .bv-pagewrap{padding:0;touch-action:pan-y}
@@ -413,6 +425,7 @@ stage.addEventListener('click',e=>{if(stage.dataset.justDragged)return;const b=e
 addEventListener('resize',()=>layout());
 $('#cnt').textContent=`${CARDS.length} cartes`;
 
+
 // fond du classeur : textures sombres classiques + couleurs unies
 const COLORS=['#0e0c0a','#16181d','#1b1410','#0f1724','#1a0f1f','#0f1a14','#240c10'];
 const colors=$('#colors');
@@ -429,13 +442,21 @@ function setColor(c){
   else{root.classList.remove('has-img');root.style.setProperty('--bv-bg',c)}
   document.querySelector('meta[name=theme-color]').content=bg?bg.base:c;
   [...colors.querySelectorAll('.bv-sw')].forEach(b=>b.classList.toggle('on',b.dataset.c===c));LS.set('carlos-bg',c)}
-colors.innerHTML=BGS.map(b=>`<button class="bv-sw img" data-c="${b.id}" aria-label="Fond ${b.name}"></button>`).join('')
-  +'<span class="bv-sep"></span>'+COLORS.map(c=>`<button class="bv-sw" data-c="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('');
+colors.innerHTML=`<div class="vw-seg"><button class="vw-opt" data-v="car">Carrousel</button><button class="vw-opt" data-v="grid">Classeur</button></div><span class="bv-sep"></span>`
+  +BGS.map(b=>`<button class="bv-sw img" data-c="${b.id}" aria-label="Fond ${b.name}"></button>`).join('');
 BGS.forEach(b=>colors.querySelector(`[data-c="${b.id}"]`).style.background=b.css);
 colors.onclick=e=>{const b=e.target.closest('.bv-sw');if(b)setColor(b.dataset.c)};
 $('#colorBtn').onclick=()=>{colors.classList.toggle('show');render(0)};
 setColor((v=>v&&(COLORS.includes(v)||BGS.some(b=>b.id===v))?v:'terrain')(LS.get('carlos-bg')));
 render(0);
+
+const grid=document.createElement('div'); grid.className='car-grid'; wrap.appendChild(grid);
+function buildGrid(){grid.innerHTML=filled().map((ci,i)=>{const c=CARDS[ci];return `<button class="grid-card" data-i="${i}" aria-label="${esc(c.name)}"><img src="${IMG[c.n-1]}" alt="" draggable="false"></button>`}).join('')}
+grid.onclick=e=>{const b=e.target.closest('.grid-card');if(b)openCard(+b.dataset.i)};
+function setView(v){v=v==='grid'?'grid':'car';wrap.classList.toggle('grid-mode',v==='grid');if(v==='grid')buildGrid();else layout();
+  colors.querySelectorAll('.vw-opt').forEach(b=>b.classList.toggle('on',b.dataset.v===v));LS.set('carlos-view',v)}
+colors.addEventListener('click',e=>{const o=e.target.closest('.vw-opt');if(o)setView(o.dataset.v)});
+setView(LS.get('carlos-view')||'car');
 
 /* ---------- Intro ---------- */
 (function(){
