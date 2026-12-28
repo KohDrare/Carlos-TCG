@@ -444,7 +444,7 @@ const COLORS=['#0e0c0a','#16181d','#1b1410','#0f1724','#1a0f1f','#0f1a14','#240c
 const colors=$('#colors');
 const NOISE="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 const BGS=[
-  {id:'terrain',name:'Terrain',base:'#0e0c0a',css:'linear-gradient(180deg,#0e0c0acc 0%,#0e0c0a66 30%,#0e0c0a55 70%,#0e0c0acc 100%),url(frames/f145.jpg) center/cover no-repeat'},
+  {id:'terrain',name:'Terrain',base:'#0e0c0a',css:'linear-gradient(180deg,#0e0c0acc 0%,#0e0c0a66 30%,#0e0c0a55 70%,#0e0c0acc 100%),url(frames/f067.jpg) center/cover no-repeat'},
   {id:'cuir',name:'Cuir noir',base:'#0e0c0a',css:`${NOISE},radial-gradient(ellipse 120% 80% at 50% 35%,#2a221a 0%,#14110d 55%,#060504 100%)`},
   {id:'velours',name:'Velours bordeaux',base:'#14070a',css:`${NOISE},radial-gradient(ellipse 120% 80% at 50% 35%,#3a1118 0%,#1c080c 55%,#070203 100%)`},
   {id:'nuit',name:'Nuit',base:'#0a0e1a',css:`${NOISE},radial-gradient(ellipse 120% 80% at 50% 30%,#1c2440 0%,#0d1222 55%,#03050a 100%)`},
@@ -477,7 +477,7 @@ setView(LS.get('carlos-view')||'car');
   const page=$('#inPage'), sc=$('#inScroll'), binder=$('#inBinder'), cover=$('#inCover'), hint=$('#inHint'), bv=$('#bview');
   $('#inPage').innerHTML=Array.from({length:4},(_,i)=>{const c=ORDER[i]>=0?CARDS[ORDER[i]]:null;return `<i style="${c?`background-image:url(${IMG[c.n-1]})`:''}"></i>`}).join('');
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-  const cv=$('#inBg'), cx=cv.getContext('2d'), NF=145, fr=new Array(NF), ok=new Array(NF).fill(false); let last=-1;
+  const cv=$('#inBg'), cx=cv.getContext('2d'), NF=67, fr=new Array(NF), ok=new Array(NF).fill(false); let last=-1;
   function ld(i){const im=new Image();im.decoding='async';im.onload=()=>{ok[i]=true;if(!raf)raf=requestAnimationFrame(frame)};im.src='frames/f'+String(i+1).padStart(3,'0')+'.jpg';fr[i]=im}
   ld(0);ld(NF-1);for(let st=16;st>=1;st>>=1)for(let i=0;i<NF;i+=st)if(!fr[i])ld(i);
   function size(){const d=Math.min(devicePixelRatio,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);last=-1}
