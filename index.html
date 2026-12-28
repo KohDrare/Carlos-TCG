@@ -174,7 +174,7 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 #intro .in-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;z-index:1;pointer-events:none}
 .in-binder{--w:min(78vw,calc(64dvh*.74));position:relative;width:var(--w);aspect-ratio:.74;perspective:1600px;perspective-origin:30% 50%;will-change:transform}
 .in-page,.in-cover,.in-face{position:absolute;inset:0;border-radius:3% 5% 5% 3%/2.2% 3.6% 3.6% 2.2%}
-.in-page{z-index:1;background:linear-gradient(160deg,#241e18,#14110d);box-shadow:0 30px 80px #000a,inset 0 0 0 2px #ffffff14;padding:7% 6% 7% 9%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3.5%}
+.in-page{z-index:1;background:linear-gradient(160deg,#241e18,#14110d);box-shadow:0 30px 80px #000a,inset 0 0 0 2px #ffffff14;padding:7% 6% 7% 9%;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:5% 6%}
 .in-page i{opacity:var(--co,0);display:block;border-radius:5%/3.6%;background:#ffffff14 center/cover no-repeat;box-shadow:0 3px 8px #0006,inset 0 0 0 1px #ffffff1f}
 .in-cover{z-index:2;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
 .in-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
@@ -197,6 +197,30 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 .in-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:3;height:36px;padding:0 16px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff1a;color:#fff;font:700 13px Inter;cursor:pointer;backdrop-filter:blur(6px)}
 .bview.pre{opacity:0;transform:scale(.94)}
 .bview{transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- Carrousel ---------- */
+#editBtn,.bv-pager,.bv-edit{display:none!important}
+.bv-pagewrap{padding:0;touch-action:pan-y}
+.car{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2dvh,22px);overflow:hidden;user-select:none;-webkit-user-select:none}
+.car-stage{--cw:min(76vw,calc((100dvh - 280px)*.716),420px);position:relative;width:var(--cw);aspect-ratio:63/88;perspective:1400px;transform-style:preserve-3d;touch-action:pan-y;flex:none}
+@media (min-width:820px){.car-stage{--cw:min(30vw,calc((100dvh - 300px)*.716),440px)}}
+.car-card{position:absolute;inset:0;border:0;padding:0;background:#000;border-radius:4.5%/3.3%;overflow:hidden;cursor:pointer;transform-origin:50% 50%;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s,filter .5s,box-shadow .5s;box-shadow:0 14px 30px #0009;-webkit-tap-highlight-color:transparent}
+.car-card.on{box-shadow:0 26px 60px #000c,0 0 0 1px #c9a45c55,0 0 40px #c9a45c22}
+.car.dragging .car-card{transition:none}
+.car-card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.car-glare{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 30%,#ffffff2e 45%,transparent 60%);background-size:250% 100%;transition:opacity .4s}
+.car-card.on .car-glare{opacity:1;animation:carSheen 4.5s ease-in-out infinite}
+@keyframes carSheen{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
+.car-info{text-align:center;min-height:52px;text-shadow:0 2px 12px #000,0 0 3px #000}
+.car-name{font:700 clamp(22px,3.2vw,30px)/1.1 Fraunces,Georgia,serif}
+.car-sub{margin-top:6px;font:700 11.5px var(--mono);letter-spacing:.06em;color:var(--gold);opacity:.85;white-space:pre}
+.car-ctrl{display:flex;align-items:center;gap:16px}
+.car-dots{display:flex;gap:9px}
+.car-dot{width:9px;height:9px;padding:0;border-radius:99px;border:0;background:#ffffff40;cursor:pointer;transition:width .3s,background .3s}
+.car-dot.on{width:26px;background:var(--gold)}
+.car-hint{font:600 12px Inter;opacity:.6;text-shadow:0 1px 6px #000;letter-spacing:.02em}
+@media (hover:hover){.car-card:not(.on):hover{filter:brightness(.85)!important}}
 </style>
 </head>
 <body>
@@ -266,7 +290,7 @@ const CARDS = [
    rule:"Vous pouvez jouer autant de cartes Objet que vous le voulez pendant votre tour."},
 ];
 
-const TOTAL = 9, PER = 9, PAGES = Math.max(1,Math.ceil(TOTAL/PER));
+const TOTAL = 4, PER = 4, PAGES = Math.max(1,Math.ceil(TOTAL/PER));
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(3,'0');
 const esc = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -337,33 +361,57 @@ const titleEl=$('#title'); const setTitle=t=>{t=(t||'').trim()||'CarlosClasseur'
 setTitle(LS.get('carlos-title'));
 const wrap=$('#wrap'), plabel=$('#plabel');
 let page=0;
-function slotHTML(pos){
-  if(pos>TOTAL) return `<div class="bv-slot empty"></div>`;
-  const ci=ORDER[pos-1], c=CARDS[ci];
-  if(c) return `<button class="bv-slot has" data-p="${pos-1}" aria-label="${esc(c.name)}"><img src="${IMG[c.n-1]}" alt="" draggable="false"></button>`;
-  return `<div class="bv-slot miss" data-p="${pos-1}"><i>?</i><b>${pad(pos)}</b><span>À venir</span></div>`;
+/* ---------- Carrousel ---------- */
+let idx=0, pos=0, carEls=[], carList=[];
+const car=document.createElement('div'); car.className='car';
+car.innerHTML=`<div class="car-stage" id="carStage"></div>
+  <div class="car-info"><div class="car-name" id="carName"></div><div class="car-sub" id="carSub"></div></div>
+  <div class="car-ctrl"><button class="bv-btn" id="carPrev" aria-label="Carte précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  <div class="car-dots" id="carDots"></div>
+  <button class="bv-btn" id="carNext" aria-label="Carte suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+  <div class="car-hint">Touche la carte pour l'ouvrir</div>`;
+wrap.appendChild(car);
+const stage=car.querySelector('#carStage'), dots=car.querySelector('#carDots');
+function build(){
+  carList=filled();
+  stage.innerHTML=carList.map((ci,i)=>{const c=CARDS[ci];return `<button class="car-card" data-i="${i}" aria-label="${esc(c.name)}"><img src="${IMG[c.n-1]}" alt="" draggable="false"><span class="car-glare"></span></button>`}).join('');
+  carEls=[...stage.children];
+  dots.innerHTML=carList.map((_,i)=>`<button class="car-dot" data-i="${i}" aria-label="Carte ${i+1}"></button>`).join('');
 }
-function pageHTML(p,turn){
-  let h='';for(let s=0;s<PER;s++)h+=slotHTML(p*PER+s+1);
-  return `<div class="bv-page ${turn||''}">${h}</div>`;
+function layout(){
+  const wide=innerWidth>=820, step=wide?.82:.7;
+  carEls.forEach((el,i)=>{const d=i-pos, ad=Math.abs(d);
+    el.style.transform=`translateX(${d*step*100}%) translateZ(${-ad*140}px) rotateY(${Math.max(-1,Math.min(1,d))*-24}deg) scale(${1-Math.min(ad,2)*.13})`;
+    el.style.opacity=ad>2.3?0:1-Math.min(ad,2)*.22;
+    el.style.filter=`brightness(${1-Math.min(ad,1)*.38})`;
+    el.style.zIndex=100-Math.round(ad*10);
+    el.classList.toggle('on',ad<.5);
+  });
 }
-function render(dir){
-  page=Math.max(0,Math.min(page,PAGES-1));
-  const turn=dir>0?'turn-n':dir<0?'turn-p':'';
-  wrap.innerHTML=pageHTML(page,turn);
-  plabel.textContent=`${page+1} / ${PAGES}`;
-  $('#pprev').disabled=page===0; $('#pnext').disabled=page+1>=PAGES;
-  document.querySelector('.bv-pager').style.visibility=PAGES>1?'visible':'hidden';
+function info(){
+  const c=CARDS[carList[idx]];
+  $('#carName').textContent=c.name+(c.ex?' ex':'');
+  $('#carSub').textContent=`${c.rar}  ·  ${pad(idx+1)} / ${pad(carList.length)}`;
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===idx));
+  $('#carPrev').disabled=idx===0; $('#carNext').disabled=idx===carList.length-1;
 }
-function turnPage(d){const np=page+d;if(np<0||np>=PAGES)return;page=np;render(d)}
-$('#pprev').onclick=()=>turnPage(-1); $('#pnext').onclick=()=>turnPage(1);
-let sw=null;
-wrap.addEventListener('pointerdown',e=>{if(editing)return;sw={x:e.clientX,y:e.clientY,t:Date.now()}});
-wrap.addEventListener('pointerup',e=>{if(!sw||editing)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-sw.t<600){sw.moved=true;turnPage(dx<0?1:-1)} });
-wrap.addEventListener('click',e=>{if(editing)return;if(sw&&sw.moved){sw=null;return}sw=null;const b=e.target.closest('.bv-slot.has');if(b)openCard(filled().indexOf(ORDER[+b.dataset.p]))});
-addEventListener('resize',()=>render(0));
-$('#cnt').textContent=`${CARDS.length} / ${TOTAL}`;
+function go(i){idx=Math.max(0,Math.min(carList.length-1,i)); pos=idx; car.classList.remove('dragging'); layout(); info()}
+function render(){if(carEls.length!==filled().length)build(); go(idx)}
+function turnPage(d){go(idx+d)}
+$('#carPrev').onclick=()=>go(idx-1); $('#carNext').onclick=()=>go(idx+1);
+dots.onclick=e=>{const d=e.target.closest('.car-dot');if(d)go(+d.dataset.i)};
+let drg=null;
+stage.addEventListener('pointerdown',e=>{drg={x:e.clientX,y:e.clientY,p:pos,moved:false,id:e.pointerId,t:Date.now()}});
+addEventListener('pointermove',e=>{if(!drg||e.pointerId!==drg.id)return;const dx=e.clientX-drg.x,dy=e.clientY-drg.y;
+  if(!drg.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){drg.moved=true;car.classList.add('dragging')}
+  if(drg.moved){const w=stage.offsetWidth*(innerWidth>=820?.82:.7);pos=Math.max(-.35,Math.min(carList.length-.65,drg.p-dx/w));layout()}});
+addEventListener('pointerup',e=>{if(!drg||e.pointerId!==drg.id)return;const d=drg;drg=null;
+  if(d.moved){const dx=e.clientX-d.x,fast=Math.abs(dx)>30&&Date.now()-d.t<300;let t=Math.round(pos);if(fast&&t===idx)t=idx+(dx<0?1:-1);go(t);stage.dataset.justDragged=1;setTimeout(()=>delete stage.dataset.justDragged,50)}});
+addEventListener('pointercancel',()=>{if(drg){drg=null;go(idx)}});
+stage.addEventListener('click',e=>{if(stage.dataset.justDragged)return;const b=e.target.closest('.car-card');if(!b)return;const i=+b.dataset.i;
+  if(i===idx)openCard(i); else go(i)});
+addEventListener('resize',()=>layout());
+$('#cnt').textContent=`${CARDS.length} cartes`;
 
 // fond du classeur : textures sombres classiques + couleurs unies
 const COLORS=['#0e0c0a','#16181d','#1b1410','#0f1724','#1a0f1f','#0f1a14','#240c10'];
@@ -393,7 +441,7 @@ render(0);
 (function(){
   const intro=$('#intro'); if(!intro)return;
   const page=$('#inPage'), sc=$('#inScroll'), binder=$('#inBinder'), cover=$('#inCover'), hint=$('#inHint'), bv=$('#bview');
-  $('#inPage').innerHTML=Array.from({length:9},(_,i)=>{const c=ORDER[i]>=0?CARDS[ORDER[i]]:null;return `<i style="${c?`background-image:url(${IMG[c.n-1]})`:''}"></i>`}).join('');
+  $('#inPage').innerHTML=Array.from({length:4},(_,i)=>{const c=ORDER[i]>=0?CARDS[ORDER[i]]:null;return `<i style="${c?`background-image:url(${IMG[c.n-1]})`:''}"></i>`}).join('');
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
   const cv=$('#inBg'), cx=cv.getContext('2d'), NF=145, fr=new Array(NF), ok=new Array(NF).fill(false); let last=-1;
   function ld(i){const im=new Image();im.decoding='async';im.onload=()=>{ok[i]=true;if(!raf)raf=requestAnimationFrame(frame)};im.src='frames/f'+String(i+1).padStart(3,'0')+'.jpg';fr[i]=im}
@@ -528,7 +576,7 @@ function openCard(i){
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)fillSheet(cur+(dx<0?1:-1))});
   fillSheet(i);
 }
-function closeCard(){if(!modal)return;stopTilt();stopTilt=()=>{};modal.remove();modal=null}
+function closeCard(){if(!modal)return;try{go(cur)}catch(_){}stopTilt();stopTilt=()=>{};modal.remove();modal=null}
 addEventListener('keydown',e=>{
   if($('#viewer')){if(e.key==='Escape')closeViewer();return}
   if(modal){if(e.key==='Escape')closeCard();if(e.key==='ArrowRight')fillSheet(cur+1);if(e.key==='ArrowLeft')fillSheet(cur-1);return}
