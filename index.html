@@ -246,6 +246,25 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 .car-stage{--cw:min(76vw,calc((100cqh - 190px)*.716),420px)!important}
 @media (min-width:820px){.car-stage{--cw:min(30vw,calc((100cqh - 190px)*.716),440px)!important}}
 .grid-mode .car-grid{width:min(94vw,calc((100cqh - 40px)/2*.716*2 + 20px),760px)!important}
+
+/* Bouton « Activer le mouvement » */
+.mo-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mo-wrap:not(:has(.mo-btn:not([hidden]))):not(:has(.mo-msg:not([hidden]))){display:none}
+.mo-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--gold);background:#c9a45c26;color:#f3e2bd;font:700 13.5px Inter;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mo-btn[hidden],.mo-msg[hidden]{display:none}
+.mo-btn svg{width:18px;height:18px}
+.mo-btn:active{background:var(--gold);color:#16120b}
+.mo-msg{max-width:300px;text-align:center;font:600 12px/1.45 Inter;color:#f3ece0;opacity:.85;text-shadow:0 1px 6px #000}
+.sh-mo{margin:-2px 0 12px}
+.vw-mo{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 50px);z-index:3}
+.mo-grid{display:none!important}
+.bv-pagewrap{position:relative}
+.grid-mode .mo-grid{display:flex!important;position:absolute;left:0;right:0;bottom:12px}
+.grid-mode .mo-grid:not(:has(.mo-btn:not([hidden]))):not(:has(.mo-msg:not([hidden]))){display:none!important}
+.grid-mode.bv-pagewrap:has(.mo-grid .mo-btn:not([hidden])) .car-grid{width:min(94vw,calc((100cqh - 150px)/2*.716*2 + 20px),760px)!important;margin:12px auto auto}
+.car:has(.mo-btn:not([hidden])) .car-stage{--cw:min(76vw,calc((100cqh - 250px)*.716),420px)!important}
+.car:has(.mo-msg:not([hidden])) .car-stage{--cw:min(76vw,calc((100cqh - 290px)*.716),420px)!important}
+@media (min-width:820px){.car:has(.mo-btn:not([hidden])) .car-stage{--cw:min(30vw,calc((100cqh - 250px)*.716),440px)!important}}
 </style>
 </head>
 <body>
@@ -351,6 +370,29 @@ function askMotion(){
   addEventListener('touchend',once,true);addEventListener('click',once,true);
 })();
 
+/* ---------- Bouton « Activer le mouvement » (gyroscope) ---------- */
+const MO_TOUCH=matchMedia('(pointer:coarse)').matches;
+const MO_PERM=!!(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function');
+let moActive=false, moMsg='';
+addEventListener('deviceorientation',e=>{if(e.beta!=null&&!moActive){moActive=true;motionOK=true;moUI()}});
+function moShow(){return MO_TOUCH&&!moActive}
+function moUI(){
+  document.querySelectorAll('.mo-btn').forEach(b=>{b.hidden=!moShow();b.querySelector('span').textContent=moMsg?'Réessayer':'Activer le mouvement'});
+  document.querySelectorAll('.mo-msg').forEach(m=>{m.hidden=!moShow()||!moMsg;m.textContent=moMsg});
+}
+function moAsk(){
+  const D=window.DeviceOrientationEvent;
+  if(!window.isSecureContext||!D){moMsg="Ton navigateur ne donne pas accès au gyroscope. Ouvre le lien dans Safari ou Chrome.";moUI();return}
+  if(MO_PERM){
+    D.requestPermission().then(r=>{
+      if(r==='granted'){motionOK=true;moMsg='';setTimeout(()=>{if(!moActive){moMsg="Autorisé, mais aucun mouvement reçu. Ouvre le lien dans Safari (iPhone) ou Chrome (Android).";moUI()}},1200)}
+      else moMsg="Mouvement refusé. Recharge la page, touche à nouveau le bouton et choisis « Autoriser ».";
+      moUI()}).catch(()=>{moMsg="Ouvre le lien dans Safari ou Chrome (pas dans l'app qui a scanné le QR code), puis réessaie.";moUI()});
+  }else{setTimeout(()=>{if(!moActive){moMsg="Ton navigateur bloque le gyroscope. Ouvre le lien dans Chrome ou Safari.";moUI()}},900)}
+}
+const MO_HTML=`<button class="mo-btn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3 9c-1 2-1 4 0 6M21 9c1 2 1 4 0 6"/></svg><span>Activer le mouvement</span></button><div class="mo-msg" hidden></div>`;
+document.addEventListener('click',e=>{if(e.target.closest('.mo-btn')){e.stopPropagation();moAsk()}},true);
+
 function tilt(el){
   let tx=0,ty=0,x=0,y=0,raf=0,base=null,lastInput=0,alive=true;
   const frame=()=>{raf=0;x+=(tx-x)*.14;y+=(ty-y)*.14;
@@ -394,7 +436,7 @@ car.innerHTML=`<div class="car-stage" id="carStage"></div>
   <div class="car-ctrl"><button class="bv-btn" id="carPrev" aria-label="Carte précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
   <div class="car-dots" id="carDots"></div>
   <button class="bv-btn" id="carNext" aria-label="Carte suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
-  <div class="car-hint">Touche la carte pour l'ouvrir</div>`;
+  <div class="car-hint">Touche la carte pour l'ouvrir</div><div class="mo-wrap">${MO_HTML}</div>`;
 wrap.appendChild(car);
 const stage=car.querySelector('#carStage'), dots=car.querySelector('#carDots');
 function build(){
@@ -437,6 +479,7 @@ stage.addEventListener('click',e=>{if(stage.dataset.justDragged)return;const b=e
   if(i===idx)openCard(i); else go(i)});
 addEventListener('resize',()=>layout());
 $('#cnt').textContent=`${CARDS.length} cartes`;
+moUI();
 
 
 // fond du classeur : textures sombres classiques + couleurs unies
@@ -465,6 +508,7 @@ render(0);
 
 const grid=document.createElement('div'); grid.className='car-grid'; wrap.appendChild(grid);
 function buildGrid(){grid.innerHTML=filled().map((ci,i)=>{const c=CARDS[ci];return `<button class="grid-card" data-i="${i}" aria-label="${esc(c.name)}"><img src="${IMG[c.n-1]}" alt="" draggable="false"></button>`}).join('')}
+const moG=document.createElement('div');moG.className='mo-wrap mo-grid';moG.innerHTML=MO_HTML;wrap.appendChild(moG);
 grid.onclick=e=>{const b=e.target.closest('.grid-card');if(b)openCard(+b.dataset.i)};
 function setView(v){v=v==='grid'?'grid':'car';wrap.classList.toggle('grid-mode',v==='grid');if(v==='grid')buildGrid();else layout();
   colors.querySelectorAll('.vw-opt').forEach(b=>b.classList.toggle('on',b.dataset.v===v));LS.set('carlos-view',v)}
@@ -590,9 +634,10 @@ function fillSheet(i){
   modal.querySelector('.sheet').scrollTop=0;
 }
 function openCard(i){
-  askMotion();
+  askMotion();setTimeout(moUI,0);
   modal=document.createElement('div');modal.className='modal';modal.setAttribute('role','dialog');
   modal.innerHTML=`<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <div class="mo-wrap sh-mo">${MO_HTML}</div>
     <div class="sh-top"><span class="num"></span>
       <button class="b3d" data-3d aria-label="Activer ou couper la 3D">3D</button>
       <button class="sh-btn" data-d="-1" aria-label="Carte précédente">${ICON.l}</button>
@@ -624,11 +669,11 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 /* ---------- Vue plein écran ---------- */
 let stopVw=()=>{};
 function openViewer(c){
-  askMotion();
+  askMotion();setTimeout(moUI,0);
   const v=document.createElement('div');v.id='viewer';v.className='viewer';v.setAttribute('role','dialog');
   v.innerHTML=`<div class="vw-bar"><button class="b3d vw" id="vw-3d" aria-label="Activer ou couper la 3D">3D</button><button class="vw-btn" id="vw-close" aria-label="Fermer">${ICON.x}</button></div>
     <div class="vw-stage" id="vw-stage"><div class="vw-card" id="vw-card">${cardLayers(c)}</div></div>
-    <div class="vw-hint">Incline ou touche la carte</div>`;
+    <div class="vw-hint">Incline ou touche la carte</div><div class="mo-wrap vw-mo">${MO_HTML}</div>`;
   document.body.appendChild(v);
   stopVw=tilt(v.querySelector('#vw-card'));
   const b3=v.querySelector('#vw-3d'); sync3D(b3,c);
