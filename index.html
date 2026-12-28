@@ -233,6 +233,19 @@ function sync3D(b,c){if(!b)return;b.hidden=!has3D(c);b.classList.toggle('on',is3
 .car-dot.on{width:26px;background:var(--gold)}
 .car-hint{font:600 12px Inter;opacity:.6;text-shadow:0 1px 6px #000;letter-spacing:.02em}
 @media (hover:hover){.car-card:not(.on):hover{filter:brightness(.85)!important}}
+
+/* Réglages : une ligne par choix, alignées */
+.bv-colors.show{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:10px 14px;padding:12px 14px}
+.set-row{display:contents}
+.set-lbl{font:700 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right}
+.set-sws{display:flex;gap:8px}
+.set-sws .bv-sw.img{width:clamp(44px,13vw,56px);height:34px;border-radius:9px}
+.vw-seg{justify-self:start}
+/* La carte s'adapte toujours à la place restante */
+.bv-pagewrap{container-type:size}
+.car-stage{--cw:min(76vw,calc((100cqh - 190px)*.716),420px)!important}
+@media (min-width:820px){.car-stage{--cw:min(30vw,calc((100cqh - 190px)*.716),440px)!important}}
+.grid-mode .car-grid{width:min(94vw,calc((100cqh - 40px)/2*.716*2 + 20px),760px)!important}
 </style>
 </head>
 <body>
@@ -442,8 +455,8 @@ function setColor(c){
   else{root.classList.remove('has-img');root.style.setProperty('--bv-bg',c)}
   document.querySelector('meta[name=theme-color]').content=bg?bg.base:c;
   [...colors.querySelectorAll('.bv-sw')].forEach(b=>b.classList.toggle('on',b.dataset.c===c));LS.set('carlos-bg',c)}
-colors.innerHTML=`<div class="vw-seg"><button class="vw-opt" data-v="car">Carrousel</button><button class="vw-opt" data-v="grid">Classeur</button></div><span class="bv-sep"></span>`
-  +BGS.map(b=>`<button class="bv-sw img" data-c="${b.id}" aria-label="Fond ${b.name}"></button>`).join('');
+colors.innerHTML=`<div class="set-row"><span class="set-lbl">Affichage</span><div class="vw-seg"><button class="vw-opt" data-v="car">Carrousel</button><button class="vw-opt" data-v="grid">Classeur</button></div></div>`
+  +`<div class="set-row"><span class="set-lbl">Fond</span><div class="set-sws">${BGS.map(b=>`<button class="bv-sw img" data-c="${b.id}" aria-label="Fond ${b.name}"></button>`).join('')}</div></div>`;
 BGS.forEach(b=>colors.querySelector(`[data-c="${b.id}"]`).style.background=b.css);
 colors.onclick=e=>{const b=e.target.closest('.bv-sw');if(b)setColor(b.dataset.c)};
 $('#colorBtn').onclick=()=>{colors.classList.toggle('show');render(0)};
